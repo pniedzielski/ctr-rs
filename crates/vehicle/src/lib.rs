@@ -304,6 +304,10 @@ pub enum Effect {
     DriverCrashing { echo: bool, volume: u8 },
     /// `cameraDC[driver_id].flags |= CAMERA_FLAG_FIRE_SPEED_ZOOM`: a boost pulls the camera back.
     CameraFireSpeedZoom { driver_id: u8 },
+    /// A drift turbo boost (`VehPhysProc_PowerSlide_Update` tapping a jump button). `meter` is
+    /// what the reserve gain is computed from: the meter's remaining time, the less of it the
+    /// later the boost and the smaller the gain.
+    DriftTurbo { driver_id: u8, meter: i32 },
     /// `VehFire_Audio(driver, fireLevel)`: a boost's sound, louder and lower the bigger the boost
     /// (see [`fire::audio`]). Its cooldown (`VehFire_AudioCooldown`) is the listener's.
     FireAudio { fire_level: i32 },

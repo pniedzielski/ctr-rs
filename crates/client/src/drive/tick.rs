@@ -78,6 +78,7 @@ pub(super) fn drive_tick(
     mut world_record: ResMut<crate::world_record::WorldRecord>,
     mut practice: ResMut<super::practice::Practice>,
     mut best_splits: ResMut<crate::pb::BestSplits>,
+    mut flash: ResMut<super::overlay::DriftTurboFlash>,
 ) {
     let Shown {
         mut particles,
@@ -558,7 +559,7 @@ pub(super) fn drive_tick(
         .collect();
     particles.tick(&heights);
 
-    for view in &mut drive.views {
+    for (i, view) in drive.views.iter_mut().enumerate() {
         let played = &ticks[view.slot];
         // The mask grab put the kart back on the track: the camera swings round behind it.
         if played.result.respawned {
@@ -571,6 +572,12 @@ pub(super) fn drive_tick(
             .any(|e| matches!(e, Effect::CameraFireSpeedZoom { .. }))
         {
             view.camera.flags |= camera::flags::FIRE_SPEED_ZOOM;
+        }
+        // A drift turbo boost shows the meter it boosted with in the center of the screen.
+        if let Some(Effect::DriftTurbo { meter, .. }) =
+            played.effects.iter().find(|e| matches!(e, Effect::DriftTurbo { .. }))
+        {
+            flash.boost(i, meter);
         }
     }
     // Once we have finished, the camera can follow the others (R1 and L1), the ones still here.

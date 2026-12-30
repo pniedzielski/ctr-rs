@@ -319,6 +319,8 @@ fn effect_line(e: &Effect, characters: &[usize]) -> String {
         Effect::DriverCrashing { echo, volume } => format!(" C {} {volume}", echo as u8),
         // Camera state is not part of the comparison.
         Effect::CameraFireSpeedZoom { .. } => String::new(),
+        // The meter a drift turbo was made with is shown, not played: the oracle has no HUD.
+        Effect::DriftTurbo { .. } => String::new(),
         // `VehFire_Audio` is patched to report the boost without its cooldown, which is the
         // listener's here.
         Effect::FireAudio { fire_level } => format!(" B {fire_level}"),

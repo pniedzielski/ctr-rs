@@ -42,7 +42,10 @@ use vehicle::Driver;
 
 use crate::Track;
 use follow::{chase, chase_extra};
-use overlay::{hud, lobby_hud, reserves_hud, reward_hud, split_toast, wumpa_hud};
+use overlay::{
+    drift_turbo_flash, hud, lobby_hud, reserves_hud, reward_hud, split_toast, wumpa_hud,
+    DriftTurboFlash,
+};
 use tick::{debug_actions, drive_tick};
 
 pub use follow::{ChaseCamera, MainView, ViewOf};
@@ -172,6 +175,7 @@ impl Plugin for DrivePlugin {
             .insert_resource(crate::exhaust::Particles::new())
             .init_gizmo_group::<crate::weather::WeatherGizmos>()
             .init_resource::<crate::flash::Flashes>()
+            .init_resource::<DriftTurboFlash>()
             .add_systems(Update, overlay::debug_text_command)
             .add_systems(
                 FixedUpdate,
@@ -219,7 +223,16 @@ impl Plugin for DrivePlugin {
                     crate::spider::draw_webs,
                     crate::spider::shadows,
                     crate::flash::show,
-                    (hud, lobby_hud, wumpa_hud, split_toast, reserves_hud, reward_hud).chain(),
+                    (
+                        hud,
+                        lobby_hud,
+                        wumpa_hud,
+                        split_toast,
+                        reserves_hud,
+                        reward_hud,
+                        drift_turbo_flash,
+                    )
+                        .chain(),
                 )
                     .chain()
                     .distributive_run_if(driving),

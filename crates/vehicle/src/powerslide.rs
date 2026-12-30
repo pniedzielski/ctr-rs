@@ -171,6 +171,10 @@ pub fn update(d: &mut Driver, input: &Input, env: &Env, effects: &mut Vec<Effect
                     mips::sll(d.num_boosts_success as i32, DRIFT_FIRE_LEVEL_SHIFT),
                     effects,
                 );
+                effects.push(Effect::DriftTurbo {
+                    driver_id: d.driver_id,
+                    meter: meter_left,
+                });
 
                 d.num_boosts_success = mips::add_lo(d.num_boosts_success as u8 as i32, 1) as i8;
 

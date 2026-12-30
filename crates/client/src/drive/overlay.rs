@@ -63,6 +63,29 @@ pub(super) struct LobbyHud;
 #[derive(Component)]
 pub(super) struct RewardHud;
 
+/// The meter a drift turbo boost was made with, shown in the center of the screen for a while.
+#[derive(Component)]
+pub(super) struct DriftTurboFlashText;
+
+/// How long a drift turbo boost's meter is shown, in milliseconds.
+const DRIFT_TURBO_FLASH_MS: f32 = 500.0;
+
+/// What a drift turbo boost shows of itself, per view: the meter it was made with and the time
+/// left to show it, in milliseconds.
+#[derive(Resource, Default)]
+pub(super) struct DriftTurboFlash {
+    shown: [Option<(i32, f32)>; crate::drive::MAX_PLAYERS],
+}
+
+impl DriftTurboFlash {
+    /// A boost with `meter` left, for `view`.
+    pub(super) fn boost(&mut self, view: usize, meter: i32) {
+        if let Some(slot) = self.shown.get_mut(view) {
+            *slot = Some((meter, DRIFT_TURBO_FLASH_MS));
+        }
+    }
+}
+
 pub(crate) fn spawn_hud(mut commands: Commands) {
     commands.spawn((
         ReservesHud,
@@ -276,6 +299,58 @@ pub(super) fn reserves_hud(
         } else {
             String::new()
         };
+    }
+}
+
+/// The meter a drift turbo boost was made with, in the center of the screen for a while
+/// ([`DRIFT_TURBO_FLASH_MS`]).
+pub(super) fn drift_turbo_flash(
+    time: Res<Time>,
+    mut flash: ResMut<DriftTurboFlash>,
+    mut commands: Commands,
+    hud: HudViews,
+    mut texts: Query<(&HudView, &mut CtrText, &mut Visibility), With<DriftTurboFlashText>>,
+) {
+    for top in hud.missing(texts.iter().map(|(v, ..)| *v)) {
+        commands.spawn((
+            DriftTurboFlashText,
+            top.node(),
+            Node {
+                position_type: PositionType::Absolute,
+                left: Val::Percent(50.0),
+                top: Val::Percent(60.0),
+                ..default()
+            },
+            UiTransform::from_translation(Val2::percent(-50.0, -50.0)),
+            Visibility::Hidden,
+            CtrText::new("", Font::Large, Gradient::ORANGE).fixed(hud::PIXEL),
+        ));
+    }
+    for (&HudView(view), mut text, mut shown) in &mut texts {
+        let meter = flash.shown.get(view).and_then(|f| f.map(|(m, r)| (m, r > 0.0)));
+        let visible = meter.is_some_and(|(_, on)| on);
+        shown.set_if_neq(if visible {
+            Visibility::Inherited
+        } else {
+            Visibility::Hidden
+        });
+        let Some((meter, _)) = meter else {
+            continue;
+        };
+        let wanted = meter.to_string();
+        if text.text != wanted {
+            text.text = wanted;
+        }
+    }
+    // The countdowns run down by the frame's time.
+    let elapsed_ms = time.delta_secs() * 1000.0;
+    for slot in flash.shown.iter_mut() {
+        if let Some((_, remaining)) = slot {
+            *remaining -= elapsed_ms;
+            if *remaining <= 0.0 {
+                *slot = None;
+            }
+        }
     }
 }
 
